@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weather Dashboard</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(to bottom, #4facfe, #00f2fe);
+      color: #fff;
+      min-height: 100vh;
+    }
+
+    header {
+      text-align: center;
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.3);
+      font-size: 1.8em;
+      font-weight: bold;
+    }
+
+    .city-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 30px;
+      padding: 30px;
+    }
+
+    .city-card {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 20px;
+      padding: 20px;
+      width: 80%;
+      max-width: 500px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+      transition: transform 0.2s;
+    }
+
+    .city-card:hover {
+      transform: scale(1.05);
+    }
+
+    .city-name {
+      font-size: 1.5em;
+      font-weight: bold;
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .weather {
+      text-align: center;
+      font-size: 1.2em;
+    }
+
+    .forecast {
+      margin-top: 15px;
+      display: flex;
+      justify-content: space-around;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .forecast-day {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 12px;
+      padding: 10px;
+      text-align: center;
+      min-width: 70px;
+    }
+  </style>
+</head>
+<body>
+  <header>🌤 Live Weather Dashboard</header>
+  <div class="city-container" id="city-container"></div>
+
+  <script>
+    const apiKey = "be9f6512942f275d69cabe13ba7f9451"; // apna API key daal
+    const cities = [
+      "Phagwara", // sabse pehle Phagwara rakha
+      "Delhi",
+      "Mumbai",
+      "Kolkata",
+      "Chennai",
+      "Bengaluru",
+      "Hyderabad",
+      "Ahmedabad",
+      "Pune",
+      "Jaipur",
+      "Lucknow",
+      "Chandigarh"
+    ];
+
+    const container = document.getElementById("city-container");
+
+    async function getWeather(city) {
+      const currentRes = await fetch(
+        `https://api.openweathermap.org/data/2.5/weather?q=${city}&appid=${apiKey}&units=metric`
+      );
+      const currentData = await currentRes.json();
+
+      const forecastRes = await fetch(
+        `https://api.openweathermap.org/data/2.5/forecast?q=${city}&appid=${apiKey}&units=metric`
+      );
+      const forecastData = await forecastRes.json();
+
+      return { currentData, forecastData };
+    }
+
+    function createCityCard(city, currentData, forecastData) {
+      const card = document.createElement("div");
+      card.className = "city-card";
+
+      const cityName = document.createElement("div");
+      cityName.className = "city-name";
+      cityName.textContent = `${city} - ${currentData.weather[0].description}`;
+
+      const weather = document.createElement("div");
+      weather.className = "weather";
+      weather.innerHTML = `
+        🌡 Temp: ${currentData.main.temp}°C <br>
+        💨 Wind: ${currentData.wind.speed} m/s <br>
+        ☁ Humidity: ${currentData.main.humidity}%
+      `;
+
+      const forecast = document.createElement("div");
+      forecast.className = "forecast";
+      for (let i = 0; i < forecastData.list.length; i += 8) {
+        const day = forecastData.list[i];
+        const forecastDay = document.createElement("div");
+        forecastDay.className = "forecast-day";
+        forecastDay.innerHTML = `
+          <strong>${new Date(day.dt * 1000).toLocaleDateString("en-IN", {
+            weekday: "short"
+          })}</strong><br>
+          ${day.main.temp}°C<br>
+          ${day.weather[0].main}
+        `;
+        forecast.appendChild(forecastDay);
+      }
+
+      card.appendChild(cityName);
+      card.appendChild(weather);
+      card.appendChild(forecast);
+      container.appendChild(card);
+    }
+
+    async function loadWeather() {
+      for (let city of cities) {
+        try {
+          const { currentData, forecastData } = await getWeather(city);
+          createCityCard(city, currentData, forecastData);
+        } catch (error) {
+          console.error("Error loading weather for " + city, error);
+        }
+      }
+    }
+
+    loadWeather();
+  </script>
+</body>
+</html>
